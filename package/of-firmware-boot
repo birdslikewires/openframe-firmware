@@ -1,6 +1,6 @@
 #!/bin/bash
 
-## of-firmware-boot v26.11.7 (24th November 2026)
+## of-firmware-boot v26.11.8 (30th November 2026)
 ##  Run at boot by of-firmware.service while a firmware update is pending (the package's
 ##  postinst marks one). Before the login prompt, provisioning or any interface starts, it
 ##  brings the firmware to the packaged release with of-firmware-update, and restarts on
@@ -21,7 +21,7 @@
 ##  What it did is also kept in last-flash.log beside the pending mark, as the journal on
 ##  these units lives in memory and goes with the restart.
 
-VERSION="26.11.5"
+VERSION="26.11.8"
 PENDING=/var/lib/openframe-firmware/pending
 FAILED=/var/lib/openframe-firmware/failed
 # Tries before the update is given up as failed: three five seconds apart, then a minute
@@ -215,9 +215,9 @@ draw() {
 	OUT=$(band "$B_BLU" "OpenFrame Firmware Update v$VERSION" "${NEW:+Release $NEW}")
 	OUT+=$(at $R_INTRO 4 "Updating this OpenFrame's firmware${NEW:+ to $NEW}." "$C_WHT" 1)
 	if (( STEP == 0 )); then
-		OUT+=$(at $((R_INTRO + 1)) 4 "Please don't switch off or unplug! Firmware is being written." "$C_YEL" 1)
+		OUT+=$(at $((R_INTRO + 1)) 4 "Writing the new firmware now. Please don't power off!" "$C_YEL" 1)
 	else
-		OUT+=$(at $((R_INTRO + 1)) 4 "Please leave switched on! Update will continue after rebooting." "$C_YEL" 1)
+		OUT+=$(at $((R_INTRO + 1)) 4 "The OpenFrame will restart to finish the update. Please don't power off!" "$C_YEL" 1)
 	fi
 	for i in "${!STEPS[@]}"; do
 		R=$((R_STEPS + 4 * i))
@@ -330,9 +330,9 @@ screen_retry() {
 	local OUT ROW=$R_INTRO L COL TXT
 	console_hush
 	panel_clear; DRAWN=1
-	OUT=$(band "$B_RED" "OpenFrame Firmware Update v$VERSION" "Don't switch off")
-	for L in "${C_LRD}The firmware didn't apply correctly, so it's being written again." "" \
-		"${C_YEL}Please don't switch off or unplug this OpenFrame! It may not start if it's switched off now." "" \
+	OUT=$(band "$B_RED" "OpenFrame Firmware Update v$VERSION" "Don't power off")
+	for L in "${C_LRD}The firmware didn't apply correctly, so we're writing it again." "" \
+		"${C_YEL}Please don't power off! The OpenFrame may not start up again if the power goes now." "" \
 		"${C_GRY}Trying again (try $1 of $MAXTRIES next)."; do
 		COL="$C_WHT"
 		if [[ "$L" =~ ^($'\033'\[[0-9\;]*m)(.*)$ ]]; then COL="${BASH_REMATCH[1]}"; L="${BASH_REMATCH[2]}"; fi
@@ -355,7 +355,7 @@ screen_failed() {
 	for L in "${C_LRD}The firmware couldn't be written correctly, after $MAXTRIES tries." "" \
 		"${C_WHT}This OpenFrame's firmware chip may be failing. On many OpenFrames the chip can be replaced." "" \
 		"${C_WHT}Further steps are available at ${FAILURL}" "" \
-		"${C_YEL}Switch this OpenFrame off and on again to start it as usual. It won't try this update again by itself."; do
+		"${C_YEL}Power the OpenFrame off and on to start up as usual. We won't try this update again."; do
 		COL="$C_WHT"
 		if [[ "$L" =~ ^($'\033'\[[0-9\;]*m)(.*)$ ]]; then COL="${BASH_REMATCH[1]}"; L="${BASH_REMATCH[2]}"; fi
 		while IFS= read -r TXT; do
@@ -483,7 +483,7 @@ while :; do
 			fi
 			touch $LOCKREBOOT
 			sync
-			restart "The firmware chip is locked until rebooted." ;;
+			restart "The firmware chip is locked until we restart." ;;
 		3)
 			rm -f $PENDING $LOCKREBOOT
 			log "firmware not recognised: left alone"

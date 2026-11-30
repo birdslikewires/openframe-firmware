@@ -97,7 +97,7 @@ case_ "after a failed update: left alone"           0       carry-on gone     ""
 rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"; : > "$T/seq"; touch "$T/pending"
 timeout 60 bash "$T/boot" > /dev/null 2>&1
 if [ "$(cat "$T/runs")" = 10 ] && [ -s "$T/failed" ] && grep -q "birdslikewires.net/openframe-failure" "$T/tty" &&
-	grep -q "may be failing" "$T/tty" && grep -q "off and on again" "$T/tty" && grep -q "Update failed" "$T/tty"; then
+	grep -q "may be failing" "$T/tty" && grep -q "off and on" "$T/tty" && grep -q "Update failed" "$T/tty"; then
 	echo "ok   failure screen after 10 tries, failed mark made"
 else
 	echo "FAIL failure screen: $(cat "$T/runs") tries, mark $([ -s "$T/failed" ] && echo made || echo missing)"
