@@ -74,7 +74,7 @@ venv/bin/python -I tools/emu_fvwalk.py of1_efi_o2.img of2_efi_cisco.img [more OF
 
 `emu_splash.py`, `emu_countdown.py`, `emu_usbfirst.py --of2-shell`, `tools/splash_sig.py` and
 `tools/shell_sig.py` (which make `driver/splash_sig.inc` and `driver/shell_sig.inc`) need the stock
-`of1_efi_o2.img` and `of2_efi_cisco.img` from https://openbeak.net/openframe/firmware/efi/ (md5
+`of1_efi_o2.img` and `of2_efi_cisco.img` from https://archive.org/details/openframe-efi-firmware (md5
 `eeb32d85…` and `07a8fb52…`): the OF1's and the OF2's builds of the shell, and the Sharp and the
 Samsung panel's display drivers. From 26.11.32 `splash_sig.py` and `emu_splash.py` also take the
 older display-driver builds, `--more of2_openpeak.img of1_efi_openpeak_verizon.img

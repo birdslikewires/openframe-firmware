@@ -8,7 +8,7 @@ boot splash it can replace, and where it writes.
 of1_efi_o2.img (md5 eeb32d85e8b8c63ccc00429e083a88b8), of2_efi_cisco.img (md5
 07a8fb52aedbf967cbcb1f2acc837d87), of2_openpeak.img (md5 c35f7e01052a3d2323610d7688244e9b),
 of1_efi_openpeak_verizon.img (md5 dbfeeb9e7e943ee0c46986995d4b383c) and of1_efi_telstra.img (md5
-8903c18f882cbde3b98c793f7e827a40) are stock images from https://openbeak.net/openframe/firmware/efi/.
+8903c18f882cbde3b98c793f7e827a40) are stock images from https://archive.org/details/openframe-efi-firmware.
 
 The splash is a raw RGB bitmap inside Intel's IEGD display driver (GOP, FFS file 2B13E5F0-E82E-
 4209-898A-8A53E8570DB9), in its configuration text: `$sspc01` gives the background, x, y, width

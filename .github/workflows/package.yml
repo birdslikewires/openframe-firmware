@@ -98,14 +98,14 @@ jobs:
           EOF
           done
 
-      # The updater against fake chips: from each stock firmware (the openbeak.net collection,
+      # The updater against fake chips: from each stock firmware (OpenPeak's originals, kept on the Internet Archive,
       # checked against its md5s) to this release, with power cuts and failing writes.
       - name: Test of-firmware-update
         run: |
           T=work/test; mkdir -p "${T}"
           cp tools/of-firmware-update tools/fwplan.py tools/mkmanifest.py "${T}/"
           cp "${IMG}" "${T}/release.bin"
-          E=https://openbeak.net/openframe/firmware/efi
+          E=https://archive.org/download/openframe-efi-firmware
           get() { curl -fsSL --retry 3 -o "${T}/$2" "$E/$1"; echo "$3  ${T}/$2" | md5sum -c --quiet; }
           get of1_efi_o2.img o2-stock.bin eeb32d85e8b8c63ccc00429e083a88b8
           get of1_efi_openpeak_verizon.img verizon.bin dbfeeb9e7e943ee0c46986995d4b383c

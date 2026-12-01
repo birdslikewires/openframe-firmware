@@ -6,7 +6,7 @@ each build of the built-in EFI shell (FFS file C57AD6B7-0515-40A8-9D21-551652854
         [--check IMAGE ...]
 
 of1_efi_o2.img (md5 eeb32d85e8b8c63ccc00429e083a88b8) and of2_efi_cisco.img (md5
-07a8fb52aedbf967cbcb1f2acc837d87) are the stock images from https://openbeak.net/openframe/firmware/efi/.
+07a8fb52aedbf967cbcb1f2acc837d87) are the stock images from https://archive.org/details/openframe-efi-firmware.
 The OpenFrame 1 has one shell build and the OpenFrame 2 another (24 KB bigger, built in February
 2009), with the same code for these two functions at other addresses:
 

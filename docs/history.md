@@ -75,7 +75,7 @@ from MacPorts for the logo SVG). Run the tools with `venv/bin/python -I tools/<s
 
 # Survey
 
-Source: https://openbeak.net/openframe/firmware/efi/ (plus `untested/` and `do_not_use/`).
+Source: https://archive.org/details/openframe-efi-firmware (plus `untested/` and `do_not_use/`).
 All 10 images are 1 MB AMI Aptio 4 (2008-era, EDK1) dumps for Poulsbo, from an LPC Firmware Hub (not SPI). Every MD5 on the site matches.
 Images are not copied here; re-fetch them. `mmtool/` holds the site's MMTool listings and readmes.
 

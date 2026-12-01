@@ -123,7 +123,7 @@ first.
 | `third_party/` | Intel's microcode file for the Atom Z5xx |
 
 Build a release from the stock O2 firmware (needs `nasm`; see `tools/requirements.txt`; the stock
-image is [of1_efi_o2.img](https://openbeak.net/openframe/firmware/efi/of1_efi_o2.img), md5
+image is [of1_efi_o2.img](https://archive.org/download/openframe-efi-firmware/of1_efi_o2.img), md5
 `eeb32d85e8b8c63ccc00429e083a88b8`). From 26.11.31, with `<new>` its version (or `<new>-devN` for a
 development build):
 
@@ -139,7 +139,7 @@ Blocks 1-9 and 12-15 come out as 26.11.30's (block 9 but for its signpost), so a
 is updated in blocks 9-11 only, and a unit on stock firmware keeps its own blocks 1-9.
 
 The OpenFrame 2 image is built from the stock Telio firmware
-([of2_efi_telio.img](https://openbeak.net/openframe/firmware/efi/of2_efi_telio.img), md5
+([of2_efi_telio.img](https://archive.org/download/openframe-efi-firmware/of2_efi_telio.img), md5
 `188c50384cb4ec378cdd3f82812d6276`) with nothing of it changed: no shell patch (the OpenFrame 2's
 shell is another build, changed in memory by BlwPlatformDxe) and no logo (the bird is drawn in
 memory too). Only what's added after its last file differs.

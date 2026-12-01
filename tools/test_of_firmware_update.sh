@@ -4,7 +4,7 @@
 # dd, Python 3), with:
 #   D/ of-firmware-update, fwplan.py, mkmanifest.py, release.bin (the release under test, of the
 #      block-11 layout), o2-stock.bin, verizon.bin, telstra.bin, op1.rom (from
-#      openbeak.net/openframe/firmware/efi/); optionally r30.bin (release 26.11.30, the old
+#      archive.org/details/openframe-efi-firmware); optionally r30.bin (release 26.11.30, the old
 #      layout), of2-cisco.bin (an OpenFrame 2), old-release.bin (an earlier release that isn't
 #      in the manifest), and for the OpenFrame 2: of2-release.bin (an OF2 release of the
 #      block-11 layout), of2-telio.bin, of2-avaya.bin, of2-openpeak.bin (stock, beside
