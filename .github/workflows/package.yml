@@ -110,7 +110,7 @@ jobs:
           get of1_efi_o2.img o2-stock.bin eeb32d85e8b8c63ccc00429e083a88b8
           get of1_efi_openpeak_verizon.img verizon.bin dbfeeb9e7e943ee0c46986995d4b383c
           get of1_efi_telstra.img telstra.bin 8903c18f882cbde3b98c793f7e827a40
-          get untested/op1.rom op1.rom 7fde2784f48486570e7c5927c2a9b71e
+          get untested/of2_openpeak_widelogo.img op1.rom 7fde2784f48486570e7c5927c2a9b71e
           get of2_efi_cisco.img of2-cisco.bin 07a8fb52aedbf967cbcb1f2acc837d87
           if [ -n "${IMG2}" ]; then
             cp "${IMG2}" "${T}/of2-release.bin"
