@@ -4,10 +4,10 @@ Architecture: all
 Maintainer: OpenFrame Project <noreply@openbeak.net>
 Depends: bash, coreutils, kmod, python3, systemd
 Filename: pool/trixie-testing/openframe-firmware_26.11.32-11_all.deb
-Size: 1088060
-MD5sum: a4f8e1fa43b87d0016141e8e04ac29c6
-SHA1: 44435046adf2a1dab83bcd3f14dc7d99467a06a5
-SHA256: cffb1fc6d559e31556e714c3c2b9963fb5bc60c410adea119ec1e55f6777d532
+Size: 1088046
+MD5sum: 912b6ae3b1b723bc0b8c2fe497dae877
+SHA1: 5bd7dc52e81e08fefb4b194c989712d1a59fb1da
+SHA256: 88e019b32e04c6e7d659deac602bab6660e395014d82b60a0d2891c51ec55855
 Section: admin
 Priority: optional
 Homepage: https://github.com/birdslikewires/openframe-firmware
