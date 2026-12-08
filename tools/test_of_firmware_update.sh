@@ -239,5 +239,16 @@ start $D/o2-stock.bin; run "MMC system, boot.nsh won't take the fallback: refuse
 start $D/o2-stock.bin; rm -f $T/writing; run "USB stick system: boot.nsh left alone" 0 ours OF_FW_BOOTNSH=$T/of-bootnsh OF_FW_BOOT=$B OF_FW_WRITING=$T/writing
 [ ! -e $T/writing ] && echo "ok     ... no flag left" || { echo "FAIL   ... flag left"; FAILS=$((FAILS + 1)); }
 
+# OF_FW_KEEP: the chip as it was, kept before the first write, and never replaced
+to rel; K=$T/keep/original.bin
+ARGS=--check; start $D/o2-stock.bin; run "--check with OF_FW_KEEP: keeps nothing" 5 same OF_FW_KEEP=$K; ARGS=
+[ ! -e $K ] && echo "ok     ... no copy" || { echo "FAIL   ... --check made a copy"; FAILS=$((FAILS + 1)); }
+start $D/o2-stock.bin; run "stock -> $V with OF_FW_KEEP" 0 ours OF_FW_KEEP=$K
+cmp -s $K $D/o2-stock.bin && echo "ok     ... the stock firmware kept" || { echo "FAIL   ... the copy isn't the stock firmware"; FAILS=$((FAILS + 1)); }
+to next; start $T/c-rel.bin; run "$V -> $VN with a copy already kept" 0 ours OF_FW_KEEP=$K
+cmp -s $K $D/o2-stock.bin && echo "ok     ... the first copy stays" || { echo "FAIL   ... the copy was replaced"; FAILS=$((FAILS + 1)); }
+to rel; touch $T/afile   # (root can write anywhere: a file where its folder should be stops it)
+start $D/o2-stock.bin; run "stock, copy can't be kept: refused" 1 same OF_FW_KEEP=$T/afile/original.bin
+
 rm -rf $T
 [ $FAILS = 0 ] && echo "all passed" || { echo "$FAILS FAILED"; exit 1; }

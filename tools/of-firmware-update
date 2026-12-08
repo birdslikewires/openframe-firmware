@@ -1,6 +1,6 @@
 #!/bin/bash
 
-## of-firmware-update v26.11.10 (23rd November 2026)
+## of-firmware-update v26.12.1 (8th December 2026)
 ##  Puts the BirdsLikeWires release in $IMG on an OpenFrame's firmware chip, from any firmware
 ##  listed in $MANIFEST (OF1: stock O2, Verizon, Telstra; OF2: whichever stock builds it lists;
 ##  our releases), in an order where a power cut at any moment leaves a chip that starts.
@@ -60,7 +60,9 @@
 ##  anywhere still leaves a chip that starts.)
 ##
 ##  Settings (environment): OF_FW_IMAGE (else OF_FW_LIB/of<model>-blw.bin), OF_FW_MANIFEST, OF_FW_DUMPDIR, OF_FW_PLAN, OF_FW_WRITING,
-##  OF_FW_BOOTNSH (of-bootnsh), OF_FW_BOOT (the boot directory); FH_KO=/path/to/
+##  OF_FW_BOOTNSH (of-bootnsh), OF_FW_BOOT (the boot directory), OF_FW_KEEP (a path: before the first
+##  write, the chip as it was is copied there and checked, unless a copy is there already, so the
+##  first firmware a unit had is the one kept; nothing is written if the copy can't be made); FH_KO=/path/to/
 ##  fh.ko loads a module that isn't installed. Test mode: FH=/path/to/a/1MB/file works on that file
 ##  (no module, no lock registers, /dev/fhp emulated); FLASH_TEST_FAULT_STEP=n with FLASH_TEST_FAULT=N
 ##  loses step n's write on its first N tries; FLASH_TEST_STOP=n stops (exit 9) right after step n,
@@ -81,6 +83,7 @@ WRITING=${OF_FW_WRITING:-/var/lib/openframe-firmware/writing}
 BOOTNSHTOOL=${OF_FW_BOOTNSH:-/usr/local/sbin/of-bootnsh}
 BOOT=${OF_FW_BOOT:-/boot}
 MMCFIXEFI=${OF_FW_MMCFIX:-/usr/lib/openframe/BlwMmcFix.efi}
+KEEP=${OF_FW_KEEP:-}
 TRIES=3
 CHECK=0
 case "${1:-}" in
@@ -289,6 +292,15 @@ NOW=$CUR; [ -n "$NOW" ] || NOW=$(echo "$BASE" | grep -vE '^(of2-)?[0-9]+\.[0-9]+
 say "firmware now ($NOW): blocks that differ from $NEW:$DESC"
 say "plan: write blocks $PARTS ($PROVEN states checked: a power cut at any point leaves a chip that starts)"
 if [ $CHECK = 1 ]; then rm -rf "$W"; exit 5; fi
+
+# The firmware as it was, kept for its owner (OF_FW_KEEP), before anything is written: the first
+# copy stays, so a later update never replaces the stock firmware with one of ours.
+if [ -n "$KEEP" ] && [ ! -s "$KEEP" ]; then
+	mkdir -p "$(dirname "$KEEP")" && cp "$W/pre1.bin" "$KEEP.new" && sync &&
+		[ "$(m "$KEEP.new")" = "$(m "$W/pre1.bin")" ] && mv -f "$KEEP.new" "$KEEP" && sync ||
+		{ rm -f "$KEEP.new"; refuse "could not keep a copy of the firmware as it was in $KEEP"; }
+	say "kept a copy of the firmware as it was in $KEEP"
+fi
 
 if [ $TEST = 0 ]; then
 	KO=$(find /lib/modules/$(uname -r) -name 'gma500_gfx.ko*' | head -1)

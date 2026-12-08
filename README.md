@@ -96,7 +96,7 @@ stock Cisco, Telio, Avaya or OpenPeak firmware on an OpenFrame 2, writing only b
 Avaya and OpenPeak units have only been tried in emulation (no working one has turned up to test):
 they're updated on a best-effort basis. It only writes the SST 49LF008A: an Intel 82802AC, which
 OpenPeak's driver names as the other chip for the OpenFrame 1's socket but none of ours has, is
-left alone. At boot (`package/of-firmware-boot`), a write that won't verify is tried ten times;
+left alone. At boot (`package/of-firmware-boot`), the firmware as it was is first kept in `/var/lib/openframe-firmware/original.bin`, checked, and never replaced, so a unit's first firmware stays there (OpenFrame Flash keeps its own backup instead). A write that won't verify is tried ten times;
 after that the chip may be failing, so the panel says so (with
 [birdslikewires.net/openframe-failure](https://birdslikewires.net/openframe-failure)) and stays
 there, the update is marked failed (`/var/lib/openframe-firmware/failed`), and the unit starts as
