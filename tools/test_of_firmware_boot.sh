@@ -49,7 +49,7 @@ printf 'BirdsLikeWires OpenFrame EFI 26.11.30 (OF1)\n' > "$T/img"
 sed -e "s|^PENDING=.*|PENDING=$T/pending|" -e "s|^LOCKREBOOT=.*|LOCKREBOOT=$T/lock-reboot|" \
     -e "s|^UPDATE=.*|UPDATE=$T/upd|" -e "s|^IMG=.*|IMG=$T/img|" -e "s|^TTY=.*|TTY=$T/tty|" \
     -e "s|^DUMPS=.*|DUMPS=\"$T/dumps/of-firmware-update.\"|" \
-    -e "s|^LOGF=.*|LOGF=$T/last-flash.log|" -e "s|^FAILED=.*|FAILED=$T/failed|" \
+    -e "s|^LOGF=.*|LOGF=$T/last-flash.log|" -e "s|^FAILED=.*|FAILED=$T/failed|" -e "s|^SETTINGS=.*|SETTINGS=$T/interface.txt|" \
     -e 's|^\t\t\t\texec sleep infinity$|\t\t\t\techo "TEST: hold"; exit 0|' \
     -e 's|^\tsystemctl --no-block start --job-mode=replace-irreversibly reboot.target$|\techo "TEST: restart"|' -e 's|^\texec sleep 120$|\texit 0|' \
     -e 's|sleep 1$|sleep 0.05|' -e 's|sleep 5; else sleep 60|sleep 0; else sleep 0|' \
@@ -60,10 +60,11 @@ grep -q "^UPDATE=$T/upd" "$T/boot" && grep -q 'echo "TEST: restart"' "$T/boot" &
 	{ echo "FAIL: couldn't make the test copy of $SRC"; exit 1; }
 
 # case <name> <exit codes, try by try> <want: restart | carry-on | hold> <want pending: kept | gone>
-#      [lock-reboot flag set before: yes] [failed mark set before: yes]
+#      [lock-reboot flag set before: yes] [failed mark set before: yes] [interface.txt's lines]
 case_() {
-	local name=$1 seq=$2 want=$3 wantp=$4 lock=${5:-} failed=${6:-} out got gotp runs
+	local name=$1 seq=$2 want=$3 wantp=$4 lock=${5:-} failed=${6:-} settings=${7:-} out got gotp runs
 	rm -rf "$T/dumps" "$T/runs" "$T/lock-reboot" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"
+	printf '%b' "$settings" > "$T/interface.txt"
 	tr ',' '\n' <<< "$seq" > "$T/seq"; touch "$T/pending"; [ "$lock" = yes ] && touch "$T/lock-reboot"
 	[ "$failed" = yes ] && echo 26.11.30 > "$T/failed"
 	out=$(timeout 60 bash "$T/boot" 2>&1)
@@ -92,6 +93,10 @@ case_ "didn't verify, then locked (4)"              2,4,0   restart  gone
 case_ "didn't verify, then 1, 3 and 4, then updated" 2,1,3,4,0 restart gone
 case_ "never verifies: holds on the failure screen" 2       hold     gone
 case_ "after a failed update: left alone"           0       carry-on gone     ""  yes
+case_ "check-ins off: held, nothing tried"           0       carry-on kept     ""  ""  'startup=\nping=no\n'
+case_ "check-ins on: updated"                        0       restart  gone     ""  ""  'ping=yes\n'
+case_ "check-ins off, spaced: held"                  0       carry-on kept     ""  ""  ' ping = no \n'
+: > "$T/interface.txt" # (the rest with check-ins on)
 
 # The failure screen, after the last try: the mark, all ten tries, and what to do.
 rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"; : > "$T/seq"; touch "$T/pending"
@@ -118,7 +123,7 @@ logcheck() {
 	if [ -z "$miss" ]; then echo "ok   log, $name"
 	else echo "FAIL log, $name: missing$miss"; sed 's/^/       /' "$T/last-flash.log" | tail -8; FAILS=$((FAILS + 1)); fi
 }
-logcheck "updated" 0 "of-firmware-boot 26.11" "s after power-on" "plan: write blocks" "UPDATED" "restarting: The firmware is up to date."
+logcheck "updated" 0 "of-firmware-boot 26." "s after power-on" "plan: write blocks" "UPDATED" "restarting: The firmware is up to date."
 logcheck "not recognised" 3 "plan: write blocks" "is left alone" "firmware not recognised: left alone"
 logcheck "didn't verify, then updated" 2,0 "FAILED: block 5" "didn't verify (exit 2)" "UPDATED"
 logcheck "failed on every try" 2 "attempt 10 of 10" "after 10 tries: the chip may be failing"

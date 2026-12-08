@@ -21,7 +21,7 @@
 ##  What it did is also kept in last-flash.log beside the pending mark, as the journal on
 ##  these units lives in memory and goes with the restart.
 
-VERSION="26.12.1"
+VERSION="26.12.2"
 PENDING=/var/lib/openframe-firmware/pending
 FAILED=/var/lib/openframe-firmware/failed
 # Tries before the update is given up as failed: three five seconds apart, then a minute
@@ -31,6 +31,10 @@ FAILURL="birdslikewires.net/openframe-failure"
 LOCKREBOOT=/var/lib/openframe-firmware/lock-reboot
 LOGF=/var/lib/openframe-firmware/last-flash.log
 UPDATE=/usr/local/sbin/of-firmware-update
+# The OpenFrame's interface settings: with its check-in messages turned off (ping=no, Settings >
+# About on the screen), no update is made, as one that left the unit unable to start would go
+# unseen. The pending mark stays for when they're on again.
+SETTINGS=/boot/settings/interface.txt
 # The firmware as it was before the first update, kept for the owner (of-firmware-update's
 # OF_FW_KEEP: it's never replaced once there).
 export OF_FW_KEEP=/var/lib/openframe-firmware/original.bin
@@ -380,6 +384,12 @@ screen_failed() {
 if [ -f $FAILED ]; then
 	log "an earlier update failed on every try ($FAILED): left alone"
 	rm -f $PENDING $LOCKREBOOT
+	exit 0
+fi
+
+# Held while the check-in messages are off: the mark stays, and nothing is read or written.
+if grep -qE '^[[:space:]]*ping[[:space:]]*=[[:space:]]*no[[:space:]]*$' "$SETTINGS" 2>/dev/null; then
+	log "held: the OpenFrame's check-in messages are off (ping=no in $SETTINGS), so no update is made until they're on"
 	exit 0
 fi
 
