@@ -21,7 +21,7 @@
 ##  What it did is also kept in last-flash.log beside the pending mark, as the journal on
 ##  these units lives in memory and goes with the restart.
 
-VERSION="26.12.2"
+VERSION="26.12.3"
 PENDING=/var/lib/openframe-firmware/pending
 FAILED=/var/lib/openframe-firmware/failed
 # Tries before the update is given up as failed: three five seconds apart, then a minute
@@ -35,6 +35,12 @@ UPDATE=/usr/local/sbin/of-firmware-update
 # About on the screen), no update is made, as one that left the unit unable to start would go
 # unseen. The pending mark stays for when they're on again.
 SETTINGS=/boot/settings/interface.txt
+# Set by of-firmware-update for as long as it writes: still there at a start, an update was cut off part way.
+WRITING=/var/lib/openframe-firmware/writing
+# Whether the check-in messages are off (ping=no, read as the interface reads it: no, off, false or 0, any case).
+pings_off() { grep -qiE '^[[:space:]]*ping[[:space:]]*=[[:space:]]*"?(no|off|false|0)"?[[:space:]]*$' "$SETTINGS" 2>/dev/null; }
+# Whether the firmware is ours already (it says so to Linux, SMBIOS); stock firmware says nothing.
+ours() { case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in "OpenFrame 1"|"OpenFrame 2") return 0 ;; esac; return 1; }
 # The firmware as it was before the first update, kept for the owner (of-firmware-update's
 # OF_FW_KEEP: it's never replaced once there).
 export OF_FW_KEEP=/var/lib/openframe-firmware/original.bin
@@ -387,9 +393,29 @@ if [ -f $FAILED ]; then
 	exit 0
 fi
 
-# Held while the check-in messages are off: the mark stays, and nothing is read or written.
-if grep -qE '^[[:space:]]*ping[[:space:]]*=[[:space:]]*no[[:space:]]*$' "$SETTINGS" 2>/dev/null; then
-	log "held: the OpenFrame's check-in messages are off (ping=no in $SETTINGS), so no update is made until they're on"
+# Original (stock) firmware is only replaced when its owner chose to (the interface's Apply writes
+# "owner" into the mark). A mark without that, as earlier versions of the firmware package left on
+# every unit, is taken away, and the unit starts as it is. An update cut off part way is finished
+# whatever, as the chip may be half written.
+if [ ! -e "$WRITING" ] && ! ours && [ "$(cat $PENDING 2>/dev/null)" != owner ]; then
+	log "original firmware, and replacing it wasn't the owner's choice: left alone"
+	rm -f $PENDING $LOCKREBOOT
+	exit 0
+fi
+
+# Held while the check-in messages are off, as an update that went wrong would go unseen: the
+# firmware is read (--check, which writes nothing), and only an update it needs is held, the mark
+# staying for the first start after they're on. Up to date, or not recognised, the mark goes as
+# usual. An update cut off part way is finished whatever. Nothing goes in the log, which keeps
+# the last update's.
+if [ ! -e "$WRITING" ] && pings_off; then
+	$UPDATE --check >/dev/null 2>&1; rc=$?
+	case $rc in
+		0) log "the firmware is up to date"; rm -f $PENDING $LOCKREBOOT ;;
+		3) log "firmware not recognised: left alone"; rm -f $PENDING $LOCKREBOOT ;;
+		5) log "held: the OpenFrame's check-in messages are off (ping=no in $SETTINGS), so no update is made until they're on" ;;
+		*) log "could not check the firmware (exit $rc), and the check-in messages are off: will look again at the next boot" ;;
+	esac
 	exit 0
 fi
 

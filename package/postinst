@@ -29,6 +29,23 @@ older() {
 	dpkg --compare-versions "$(echo "$1" | sed 's/-dev/~dev/')" lt "$(echo "$2" | sed 's/-dev/~dev/')"
 }
 
+# Whether the check-in messages are off (ping=no in the interface's settings, read as of-firmware-boot reads it).
+pings_off() {
+	grep -qiE '^[[:space:]]*ping[[:space:]]*=[[:space:]]*"?(no|off|false|0)"?[[:space:]]*$' /boot/settings/interface.txt 2>/dev/null
+}
+
+# A restart's no longer needed for the flash: this package out of /run/reboot-required.pkgs, and
+# the note itself too if nothing else is in it.
+unneeds_restart() {
+	grep -qx openframe-firmware /run/reboot-required.pkgs 2>/dev/null || return 0
+	grep -vx openframe-firmware /run/reboot-required.pkgs > /run/reboot-required.pkgs.new || true
+	if [ -s /run/reboot-required.pkgs.new ]; then
+		mv -f /run/reboot-required.pkgs.new /run/reboot-required.pkgs
+	else
+		rm -f /run/reboot-required.pkgs.new /run/reboot-required.pkgs /run/reboot-required
+	fi
+}
+
 # Says a restart is needed, for the flash.
 needs_restart() {
 	touch /run/reboot-required
@@ -39,7 +56,8 @@ tell() {
 	local NOW NEW MODEL PRODUCT
 	# Building an image: there's no unit to talk about.
 	if systemd-detect-virt --quiet --chroot 2>/dev/null; then
-		echo "openframe-firmware: the firmware is brought up to date at the unit's first start."
+		echo "openframe-firmware: building an image, so nothing is marked. The unit's own firmware is"
+		echo "  only updated once it's running: ours by its updates, original firmware by its owner's choice."
 		return
 	fi
 	if [ -f /var/lib/openframe-firmware/failed ]; then
@@ -70,7 +88,7 @@ tell() {
 			echo "openframe-firmware: the firmware ($NOW) is newer than this package's $NEW."
 			return
 		fi
-		if grep -qE '^[[:space:]]*ping[[:space:]]*=[[:space:]]*no[[:space:]]*$' /boot/settings/interface.txt 2>/dev/null; then
+		if pings_off; then
 			echo "openframe-firmware: the firmware ($NOW) is to be updated to $NEW, but not while the"
 			echo "  OpenFrame's check-in messages are off (Settings > About). It's updated at the first"
 			echo "  restart after they're turned on."
@@ -82,8 +100,9 @@ tell() {
 		# Stock firmware publishes nothing (no SMBIOS): left alone, as replacing it is the owner's choice.
 		echo "openframe-firmware: this unit has its original firmware, which is left as it is."
 		echo "  To replace it with BirdsLikeWires firmware, use the offer in Settings > About on the"
-		echo "  screen, or OpenFrame Flash. Without the screen's interface: sudo touch"
-		echo "  /var/lib/openframe-firmware/pending, then restart."
+		echo "  screen, or OpenFrame Flash. Without the screen's interface, mark it as your choice and"
+		echo "  restart: echo owner | sudo tee /var/lib/openframe-firmware/pending; sudo systemctl"
+		echo "  enable of-firmware.service; sudo reboot"
 		return
 	fi
 	echo "  Nothing has been written yet. A unit that updates itself restarts at night for it;"
@@ -97,14 +116,21 @@ case "$1" in
 	configure)
 		mkdir -p /var/lib/openframe-firmware
 		# Ours already (it publishes its model): the update is marked, for the next restart.
-		# Stock firmware, or building an image (no unit): nothing is marked (tell says why).
-		case "$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)" in
-			"OpenFrame 1"|"OpenFrame 2")
-				if ! systemd-detect-virt --quiet --chroot 2>/dev/null; then
+		# Stock firmware, or building an image (no unit): nothing is marked (tell says why). On
+		# stock firmware, a mark an earlier version of this package left is taken away, as it
+		# wasn't the owner's choice; one the owner made (the interface's Apply, "owner") stays.
+		if ! systemd-detect-virt --quiet --chroot 2>/dev/null; then
+			case "$(cat /sys/class/dmi/id/product_name 2>/dev/null || true)" in
+				"OpenFrame 1"|"OpenFrame 2")
 					touch /var/lib/openframe-firmware/pending
-					systemctl enable --quiet of-firmware.service 2>/dev/null || true
-				fi ;;
-		esac
+					systemctl enable --quiet of-firmware.service 2>/dev/null || true ;;
+				*)
+					if [ -e /var/lib/openframe-firmware/pending ] && [ "$(cat /var/lib/openframe-firmware/pending 2>/dev/null)" != owner ]; then
+						rm -f /var/lib/openframe-firmware/pending /var/lib/openframe-firmware/lock-reboot
+						unneeds_restart
+					fi ;;
+			esac
+		fi
 		tell || true
 	;;
 esac

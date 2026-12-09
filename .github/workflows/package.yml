@@ -129,6 +129,11 @@ jobs:
       - name: Test of-firmware-boot
         run: bash tools/test_of_firmware_boot.sh
 
+      # The postinst: stock firmware never marked (an old mark taken away unless the owner made
+      # it), ours marked, and an image build left alone.
+      - name: Test the postinst
+        run: bash tools/test_postinst.sh
+
       - name: Build the package
         run: |
           PKG="work/openframe-firmware_${VERSION}_all"

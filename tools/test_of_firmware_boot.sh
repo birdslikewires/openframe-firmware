@@ -24,7 +24,7 @@ T=$(dirname "$0")
 say() { echo "of-firmware-update: $*"; }
 say "firmware now: blocks that differ from 26.11.30: 5:o2-stock+ 6:o2-stock+ 7:o2-stock 8:o2-stock 9:o2-stock 10:blank"
 say "plan: write blocks 10 5 6 7 8 9"
-[ "${1:-}" = --check ] && exit 5
+[ "${1:-}" = --check ] && exit "$(cat "$T/checkrc" 2>/dev/null || echo 5)"
 N=$(( $(cat "$T/runs" 2>/dev/null || echo 0) + 1 )); echo $N > "$T/runs"
 RC=$(sed -n "${N}p" "$T/seq"); RC=${RC:-2}
 # A write that takes a while, for a stop signal to land in (as the real one's last ~30 s).
@@ -49,7 +49,7 @@ printf 'BirdsLikeWires OpenFrame EFI 26.11.30 (OF1)\n' > "$T/img"
 sed -e "s|^PENDING=.*|PENDING=$T/pending|" -e "s|^LOCKREBOOT=.*|LOCKREBOOT=$T/lock-reboot|" \
     -e "s|^UPDATE=.*|UPDATE=$T/upd|" -e "s|^IMG=.*|IMG=$T/img|" -e "s|^TTY=.*|TTY=$T/tty|" \
     -e "s|^DUMPS=.*|DUMPS=\"$T/dumps/of-firmware-update.\"|" \
-    -e "s|^LOGF=.*|LOGF=$T/last-flash.log|" -e "s|^FAILED=.*|FAILED=$T/failed|" -e "s|^SETTINGS=.*|SETTINGS=$T/interface.txt|" \
+    -e "s|^LOGF=.*|LOGF=$T/last-flash.log|" -e "s|^FAILED=.*|FAILED=$T/failed|" -e "s|^SETTINGS=.*|SETTINGS=$T/interface.txt|" -e "s|^WRITING=.*|WRITING=$T/writing|" -e "s|/sys/class/dmi/id/product_name|$T/product|" \
     -e 's|^\t\t\t\texec sleep infinity$|\t\t\t\techo "TEST: hold"; exit 0|' \
     -e 's|^\tsystemctl --no-block start --job-mode=replace-irreversibly reboot.target$|\techo "TEST: restart"|' -e 's|^\texec sleep 120$|\texit 0|' \
     -e 's|sleep 1$|sleep 0.05|' -e 's|sleep 5; else sleep 60|sleep 0; else sleep 0|' \
@@ -61,11 +61,14 @@ grep -q "^UPDATE=$T/upd" "$T/boot" && grep -q 'echo "TEST: restart"' "$T/boot" &
 
 # case <name> <exit codes, try by try> <want: restart | carry-on | hold> <want pending: kept | gone>
 #      [lock-reboot flag set before: yes] [failed mark set before: yes] [interface.txt's lines]
+#      [the mark's contents: owner unless given] [DMI product name: none, stock firmware, unless given]
+#      [--check's exit: 5, an update needed, unless given] [a write cut off part way: yes]
 case_() {
-	local name=$1 seq=$2 want=$3 wantp=$4 lock=${5:-} failed=${6:-} settings=${7:-} out got gotp runs
+	local name=$1 seq=$2 want=$3 wantp=$4 lock=${5:-} failed=${6:-} settings=${7:-} mark=${8-owner} product=${9:-} checkrc=${10:-5} writing=${11:-} out got gotp runs
 	rm -rf "$T/dumps" "$T/runs" "$T/lock-reboot" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"
 	printf '%b' "$settings" > "$T/interface.txt"
-	tr ',' '\n' <<< "$seq" > "$T/seq"; touch "$T/pending"; [ "$lock" = yes ] && touch "$T/lock-reboot"
+	tr ',' '\n' <<< "$seq" > "$T/seq"; printf '%s' "$mark" > "$T/pending"; [ "$lock" = yes ] && touch "$T/lock-reboot"
+	printf '%s' "$product" > "$T/product"; echo "$checkrc" > "$T/checkrc"; rm -f "$T/writing"; [ "$writing" = yes ] && touch "$T/writing"
 	[ "$failed" = yes ] && echo 26.11.30 > "$T/failed"
 	out=$(timeout 60 bash "$T/boot" 2>&1)
 	runs=$(cat "$T/runs" 2>/dev/null || echo 0)
@@ -96,10 +99,19 @@ case_ "after a failed update: left alone"           0       carry-on gone     ""
 case_ "check-ins off: held, nothing tried"           0       carry-on kept     ""  ""  'startup=\nping=no\n'
 case_ "check-ins on: updated"                        0       restart  gone     ""  ""  'ping=yes\n'
 case_ "check-ins off, spaced: held"                  0       carry-on kept     ""  ""  ' ping = no \n'
-: > "$T/interface.txt" # (the rest with check-ins on)
+# Original firmware only when the owner chose it; ours whatever (the package's own mark, empty)
+case_ "stock, a mark the owner didn't make: left alone" 0     carry-on gone     ""  ""  ""  ""
+case_ "ours, the package's mark: updated"            0       restart  gone     ""  ""  ""  ""  "OpenFrame 1"
+case_ "stock, a write cut off part way: finished"    0       restart  gone     ""  ""  ""  ""  ""  5  yes
+# Held only when an update's needed; a current chip's mark goes; a cut-off write is finished
+case_ "check-ins off, up to date: mark gone"         0       carry-on gone     ""  ""  'ping=no\n' owner "" 0
+case_ "check-ins off, not recognised: mark gone"     0       carry-on gone     ""  ""  'ping=no\n' owner "" 3
+case_ "check-ins off, written part way: finished"    0       restart  gone     ""  ""  'ping=no\n' owner "" 5 yes
+case_ "check-ins off as OFF, CRLF: held"             0       carry-on kept     ""  ""  'PING = Off\r\n'
+: > "$T/interface.txt"; : > "$T/product"; echo 5 > "$T/checkrc"; rm -f "$T/writing" # (the rest: check-ins on, stock, the owner's mark)
 
 # The failure screen, after the last try: the mark, all ten tries, and what to do.
-rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"; : > "$T/seq"; touch "$T/pending"
+rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"; : > "$T/seq"; echo owner > "$T/pending"
 timeout 60 bash "$T/boot" > /dev/null 2>&1
 if [ "$(cat "$T/runs")" = 10 ] && [ -s "$T/failed" ] && grep -q "birdslikewires.net/openframe-failure" "$T/tty" &&
 	grep -q "may be failing" "$T/tty" && grep -q "off and on" "$T/tty" && grep -q "Update failed" "$T/tty"; then
@@ -115,7 +127,7 @@ logcheck() {
 	local name=$1 seq=$2; shift 2
 	rm -rf "$T/dumps" "$T/runs" "$T/lock-reboot" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"
 	echo "stale line from an earlier run" > "$T/last-flash.log"
-	tr ',' '\n' <<< "$seq" > "$T/seq"; touch "$T/pending"
+	tr ',' '\n' <<< "$seq" > "$T/seq"; echo owner > "$T/pending"
 	timeout 60 bash "$T/boot" > /dev/null 2>&1
 	local miss="" w
 	grep -q "stale line" "$T/last-flash.log" && miss+=" (kept an earlier run's lines)"
@@ -130,7 +142,7 @@ logcheck "failed on every try" 2 "attempt 10 of 10" "after 10 tries: the chip ma
 
 # Many tries that don't verify: only the newest dump folders stay (the one kept before the
 # last try, and the last try's own).
-rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; printf '2\n%.0s' $(seq 9) > "$T/seq"; echo 0 >> "$T/seq"; touch "$T/pending"
+rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; printf '2\n%.0s' $(seq 9) > "$T/seq"; echo 0 >> "$T/seq"; echo owner > "$T/pending"
 timeout 120 bash "$T/boot" > /dev/null 2>&1
 N=$(ls -1d "$T/dumps/of-firmware-update."* 2>/dev/null | wc -l)
 if [ "$N" -le 2 ]; then echo "ok   9 tries that didn't verify, then updated: $N dump folders left"
@@ -139,7 +151,7 @@ else echo "FAIL 9 tries that didn't verify, then updated: $N dump folders left (
 # A shutdown (or Ctrl-C, or a dropped session) part way through: the update carries on to
 # the end, its restart included, and the stand-in, ignoring them as the updater's writes
 # do, isn't stopped either.
-rm -rf "$T/dumps" "$T/runs" "$T/lock-reboot" "$T/failed"; mkdir -p "$T/dumps"; echo 0 > "$T/seq"; touch "$T/pending"
+rm -rf "$T/dumps" "$T/runs" "$T/lock-reboot" "$T/failed"; mkdir -p "$T/dumps"; echo 0 > "$T/seq"; echo owner > "$T/pending"
 STANDIN_SLEEP=1.5 timeout 60 bash "$T/boot" > "$T/stop.out" 2>&1 &
 P=$!
 for i in $(seq 50); do [ -s "$T/runs" ] && break; sleep 0.1; done
