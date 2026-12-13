@@ -228,7 +228,7 @@ draw() {
 	OUT=$(band "$B_BLU" "OpenFrame Firmware Update v$VERSION" "${NEW:+Release $NEW}")
 	OUT+=$(at $R_INTRO 4 "Updating this OpenFrame's firmware${NEW:+ to $NEW}." "$C_WHT" 1)
 	if (( STEP == 0 )); then
-		OUT+=$(at $((R_INTRO + 1)) 4 "Writing the new firmware now. Please don't switch off!" "$C_YEL" 1)
+		OUT+=$(at $((R_INTRO + 1)) 4 "${AGAIN:-Writing the new firmware now.} Please don't switch off!" "$C_YEL" 1)
 	else
 		OUT+=$(at $((R_INTRO + 1)) 4 "The OpenFrame will restart to finish the update. Please don't switch off!" "$C_YEL" 1)
 	fi
@@ -337,26 +337,20 @@ restart() {
 	exec sleep 120
 }
 
-# A write that didn't verify: red, and why the unit mustn't be switched off. $1 the try
-# that comes next.
+# A write that didn't verify: the working screen still, as OpenFrame Flash has it (nothing to
+# alarm the owner while there are tries left), saying it's written again, try $1 of MAXTRIES,
+# after a countdown of $2 seconds.
+AGAIN=""
 screen_retry() {
-	local OUT ROW=$R_INTRO L COL TXT
-	console_hush
-	panel_clear; DRAWN=1
-	OUT=$(band "$B_RED" "OpenFrame Firmware Update v$VERSION" "Don't switch off")
-	for L in "${C_LRD}The firmware didn't apply correctly, so we're writing it again." "" \
-		"${C_YEL}Please don't switch off! The OpenFrame may not start up again if the power goes now." "" \
-		"${C_GRY}Trying again (try $1 of $MAXTRIES next)."; do
-		COL="$C_WHT"
-		if [[ "$L" =~ ^($'\033'\[[0-9\;]*m)(.*)$ ]]; then COL="${BASH_REMATCH[1]}"; L="${BASH_REMATCH[2]}"; fi
-		while IFS= read -r TXT; do
-			OUT+=$(at $ROW 4 "$TXT" "$COL")
-			ROW=$((ROW + 1))
-		done < <(printf '%s\n' "$L" | fold -s -w 92)
+	local N=$2
+	AGAIN="Writing the firmware again (try $1 of $MAXTRIES)."
+	draw 0 ""
+	while (( N > 0 )); do
+		LABEL="Trying again in $N second$( (( N > 1 )) && echo s)."
+		show
+		sleep 1
+		N=$((N - 1))
 	done
-	tty_out "$OUT"
-	# The working screen again next time, on a clear panel.
-	DRAWN=""
 }
 
 # Every try failed: red, what it may mean and what to do, and it stays there.
@@ -368,7 +362,7 @@ screen_failed() {
 	for L in "${C_LRD}The firmware couldn't be written correctly, after $MAXTRIES tries." "" \
 		"${C_WHT}This OpenFrame's firmware chip may be failing. On many OpenFrames the chip can be replaced." "" \
 		"${C_WHT}Further steps are available at ${FAILURL}" "" \
-		"${C_YEL}Switch the OpenFrame off and on to start up as usual. We won't try this update again."; do
+		"${C_YEL}Switch the OpenFrame off and on again to start as usual. We won't try this update again."; do
 		COL="$C_WHT"
 		if [[ "$L" =~ ^($'\033'\[[0-9\;]*m)(.*)$ ]]; then COL="${BASH_REMATCH[1]}"; L="${BASH_REMATCH[2]}"; fi
 		while IFS= read -r TXT; do
@@ -547,7 +541,6 @@ while :; do
 				exec sleep infinity
 			fi
 			log "the firmware didn't verify (exit $rc): trying again (attempt $((tries + 1)) of $MAXTRIES)"
-			screen_retry $((tries + 1))
-			if [ $tries -lt 3 ]; then sleep 5; else sleep 60; fi ;;
+			screen_retry $((tries + 1)) $( [ $tries -lt 3 ] && echo 5 || echo 60 ) ;;
 	esac
 done
