@@ -368,7 +368,7 @@ screen_failed() {
 	for L in "${C_LRD}The firmware couldn't be written correctly, after $MAXTRIES tries." "" \
 		"${C_WHT}This OpenFrame's firmware chip may be failing. On many OpenFrames the chip can be replaced." "" \
 		"${C_WHT}Further steps are available at ${FAILURL}" "" \
-		"${C_YEL}Power the OpenFrame off and on to start up as usual. We won't try this update again."; do
+		"${C_YEL}Switch the OpenFrame off and on to start up as usual. We won't try this update again."; do
 		COL="$C_WHT"
 		if [[ "$L" =~ ^($'\033'\[[0-9\;]*m)(.*)$ ]]; then COL="${BASH_REMATCH[1]}"; L="${BASH_REMATCH[2]}"; fi
 		while IFS= read -r TXT; do
