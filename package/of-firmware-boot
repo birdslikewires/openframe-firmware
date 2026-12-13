@@ -228,9 +228,9 @@ draw() {
 	OUT=$(band "$B_BLU" "OpenFrame Firmware Update v$VERSION" "${NEW:+Release $NEW}")
 	OUT+=$(at $R_INTRO 4 "Updating this OpenFrame's firmware${NEW:+ to $NEW}." "$C_WHT" 1)
 	if (( STEP == 0 )); then
-		OUT+=$(at $((R_INTRO + 1)) 4 "Writing the new firmware now. Please don't power off!" "$C_YEL" 1)
+		OUT+=$(at $((R_INTRO + 1)) 4 "Writing the new firmware now. Please don't switch off!" "$C_YEL" 1)
 	else
-		OUT+=$(at $((R_INTRO + 1)) 4 "The OpenFrame will restart to finish the update. Please don't power off!" "$C_YEL" 1)
+		OUT+=$(at $((R_INTRO + 1)) 4 "The OpenFrame will restart to finish the update. Please don't switch off!" "$C_YEL" 1)
 	fi
 	for i in "${!STEPS[@]}"; do
 		R=$((R_STEPS + 4 * i))
@@ -343,9 +343,9 @@ screen_retry() {
 	local OUT ROW=$R_INTRO L COL TXT
 	console_hush
 	panel_clear; DRAWN=1
-	OUT=$(band "$B_RED" "OpenFrame Firmware Update v$VERSION" "Don't power off")
+	OUT=$(band "$B_RED" "OpenFrame Firmware Update v$VERSION" "Don't switch off")
 	for L in "${C_LRD}The firmware didn't apply correctly, so we're writing it again." "" \
-		"${C_YEL}Please don't power off! The OpenFrame may not start up again if the power goes now." "" \
+		"${C_YEL}Please don't switch off! The OpenFrame may not start up again if the power goes now." "" \
 		"${C_GRY}Trying again (try $1 of $MAXTRIES next)."; do
 		COL="$C_WHT"
 		if [[ "$L" =~ ^($'\033'\[[0-9\;]*m)(.*)$ ]]; then COL="${BASH_REMATCH[1]}"; L="${BASH_REMATCH[2]}"; fi

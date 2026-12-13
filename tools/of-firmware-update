@@ -16,7 +16,7 @@
 ##  Exit status:
 ##    0  the chip holds the release, verified (or already did, or holds a newer one)
 ##    1  refused or nothing written: the chip is as it was, rebooting is safe
-##    2  a write did not verify: DO NOT REBOOT OR POWER OFF; run this again (it carries on)
+##    2  a write did not verify: DO NOT REBOOT OR SWITCH OFF; run this again (it carries on)
 ##    3  firmware not recognised: nothing written, a dump saved in $DUMPDIR
 ##    4  flash blocks are locked until the next reset: reboot, then run this again
 ##    5  (--check only) an update is needed
@@ -97,7 +97,7 @@ MARKER_RE='BirdsLikeWires OpenFrame EFI [0-9]+\.[0-9]+\.[0-9]+(-dev[0-9]+)? \(OF
 
 say() { echo "of-firmware-update: $*"; }
 refuse() { [ -n "$W" ] && rm -rf "$W"; say "STOP: $*. Nothing was written; the chip is as it was."; exit 1; }
-failed() { say "FAILED: $*. DO NOT REBOOT OR POWER OFF."
+failed() { say "FAILED: $*. DO NOT REBOOT OR SWITCH OFF."
 	say "Run this again: it carries on from where it stopped. If it still fails, leave the unit on and get help. Dumps in $W"; exit 2; }
 m() { md5sum "$1" | cut -d' ' -f1; }
 blk() { dd if="$1" bs=64k skip="$2" count="$3" iflag=fullblock status=none; }

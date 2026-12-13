@@ -34,7 +34,7 @@ case $RC in
 	0) for n in 10 5 6 7 8 9; do say "block $n written and verified"; done
 	   say "UPDATED: the firmware is 26.11.30, verified (read-back x); dumps in $D" ;;
 	1) rm -rf "$D"; say "STOP: could not make a work directory. Nothing was written; the chip is as it was." ;;
-	2) say "block 10 written and verified"; say "FAILED: block 5 does not verify after 3 tries. DO NOT REBOOT OR POWER OFF: the unit may not start." ;;
+	2) say "block 10 written and verified"; say "FAILED: block 5 does not verify after 3 tries. DO NOT REBOOT OR SWITCH OFF: the unit may not start." ;;
 	3) rm -rf "$D"; say "this firmware is not one we know (block 7 matches no release or stock firmware we have), so it is left alone. Nothing was written." ;;
 	4) rm -rf "$D"; say "flash blocks 10 are locked down until the next reset: reboot, then run this again" ;;
 esac
