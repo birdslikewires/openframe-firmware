@@ -52,7 +52,7 @@ sed -e "s|^PENDING=.*|PENDING=$T/pending|" -e "s|^LOCKREBOOT=.*|LOCKREBOOT=$T/lo
     -e "s|^LOGF=.*|LOGF=$T/last-flash.log|" -e "s|^FAILED=.*|FAILED=$T/failed|" -e "s|^SETTINGS=.*|SETTINGS=$T/interface.txt|" -e "s|^WRITING=.*|WRITING=$T/writing|" -e "s|/sys/class/dmi/id/product_name|$T/product|" \
     -e 's|^\t\t\t\texec sleep infinity$|\t\t\t\techo "TEST: hold"; exit 0|' \
     -e 's|^\tsystemctl --no-block start --job-mode=replace-irreversibly reboot.target$|\techo "TEST: restart"|' -e 's|^\texec sleep 120$|\texit 0|' \
-    -e 's|sleep 1$|sleep 0.05|' -e 's|sleep 5; else sleep 60|sleep 0; else sleep 0|' \
+    -e 's|sleep 1$|sleep 0.01|' \
     -e 's|kill -s RTMIN+21 1|:|' -e 's|dmesg -n|: dmesg -n|g' -e 's|busctl call|: busctl call|' \
     -e 's|plymouth --ping|false|' -e 's|setterm |: setterm |' "$SRC" > "$T/boot"
 # (No DUMPS line to change in a script from before it pruned them: it then fails that case.)
@@ -114,8 +114,10 @@ case_ "check-ins off as OFF, CRLF: held"             0       carry-on kept     "
 rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"; : > "$T/seq"; echo owner > "$T/pending"
 timeout 60 bash "$T/boot" > /dev/null 2>&1
 if [ "$(cat "$T/runs")" = 10 ] && [ -s "$T/failed" ] && grep -q "birdslikewires.net/openframe-failure" "$T/tty" &&
-	grep -q "may be failing" "$T/tty" && grep -q "off and on" "$T/tty" && grep -q "Update failed" "$T/tty"; then
-	echo "ok   failure screen after 10 tries, failed mark made"
+	grep -q "may be failing" "$T/tty" && grep -q "off and on" "$T/tty" && grep -q "Update failed" "$T/tty" &&
+	grep -q "Writing the firmware again (try 2 of 10)" "$T/tty" && grep -q "Trying again in 5 seconds" "$T/tty" &&
+	grep -q "Writing the firmware again (try 10 of 10)" "$T/tty" && grep -q "Trying again in 60 seconds" "$T/tty"; then
+	echo "ok   failure screen after 10 tries, failed mark made; each retry on the working screen, counted down"
 else
 	echo "FAIL failure screen: $(cat "$T/runs") tries, mark $([ -s "$T/failed" ] && echo made || echo missing)"
 	FAILS=$((FAILS + 1))
