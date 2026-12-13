@@ -27,7 +27,7 @@ FAILED=/var/lib/openframe-firmware/failed
 # Tries before the update is given up as failed: three five seconds apart, then a minute
 # apart (about eight minutes in all).
 MAXTRIES=10
-FAILURL="birdslikewires.net/openframe-failure"
+FAILURL="birdslikewires.net/openframe-help"
 LOCKREBOOT=/var/lib/openframe-firmware/lock-reboot
 LOGF=/var/lib/openframe-firmware/last-flash.log
 UPDATE=/usr/local/sbin/of-firmware-update

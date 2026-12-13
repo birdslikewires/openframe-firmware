@@ -113,7 +113,7 @@ case_ "check-ins off as OFF, CRLF: held"             0       carry-on kept     "
 # The failure screen, after the last try: the mark, all ten tries, and what to do.
 rm -rf "$T/dumps" "$T/runs" "$T/failed"; mkdir -p "$T/dumps"; : > "$T/tty"; : > "$T/seq"; echo owner > "$T/pending"
 timeout 60 bash "$T/boot" > /dev/null 2>&1
-if [ "$(cat "$T/runs")" = 10 ] && [ -s "$T/failed" ] && grep -q "birdslikewires.net/openframe-failure" "$T/tty" &&
+if [ "$(cat "$T/runs")" = 10 ] && [ -s "$T/failed" ] && grep -q "birdslikewires.net/openframe-help" "$T/tty" &&
 	grep -q "may be failing" "$T/tty" && grep -q "off and on" "$T/tty" && grep -q "Update failed" "$T/tty" &&
 	grep -q "Writing the firmware again (try 2 of 10)" "$T/tty" && grep -q "Trying again in 5 seconds" "$T/tty" &&
 	grep -q "Writing the firmware again (try 10 of 10)" "$T/tty" && grep -q "Trying again in 60 seconds" "$T/tty"; then

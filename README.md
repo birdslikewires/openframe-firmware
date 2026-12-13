@@ -98,7 +98,7 @@ they're updated on a best-effort basis. It only writes the SST 49LF008A: an Inte
 OpenPeak's driver names as the other chip for the OpenFrame 1's socket but none of ours has, is
 left alone. At boot (`package/of-firmware-boot`), the firmware as it was is first kept in `/var/lib/openframe-firmware/original.bin`, checked, and never replaced, so a unit's first firmware stays there (OpenFrame Flash keeps its own backup instead). A write that won't verify is tried ten times;
 after that the chip may be failing, so the panel says so (with
-[birdslikewires.net/openframe-failure](https://birdslikewires.net/openframe-failure)) and stays
+[birdslikewires.net/openframe-help](https://birdslikewires.net/openframe-help)) and stays
 there, the update is marked failed (`/var/lib/openframe-firmware/failed`), and the unit starts as
 it is when next switched on. No update is tried at boot again until that mark is removed. `tools/flash/` holds
 the scripts 26.11.29 and 26.11.30 were tested with (the old layout). (Releases 26.11.15 to 26.11.28 were withdrawn on 2026-11-13: they were only
