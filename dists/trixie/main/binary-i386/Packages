@@ -1,13 +1,13 @@
 Package: openframe-firmware
-Version: 26.11.32-17
+Version: 26.11.32-18
 Architecture: all
 Maintainer: OpenFrame Project <noreply@openbeak.net>
 Depends: bash, coreutils, kmod, python3, systemd
-Filename: pool/trixie/openframe-firmware_26.11.32-17_all.deb
-Size: 1089562
-MD5sum: db55622242d390ac901d026a0ec54287
-SHA1: b0c6df910ba65471afbabec2d51a46ab11ba5a55
-SHA256: 98032ec7c9325700d22dc9b0025dc88772ee5bd1e70726d5397434d864a8c6e4
+Filename: pool/trixie/openframe-firmware_26.11.32-18_all.deb
+Size: 1089568
+MD5sum: f15b4a7554376cb098f99a5ba4a6415a
+SHA1: 2d85ef1cf72e260d1cab3a77676c0d5dc6861773
+SHA256: 55ca1bbb0a0842d5dcc4e4166518e237e8b15b22d3d7f09ce51f2ad805b1b256
 Section: admin
 Priority: optional
 Homepage: https://github.com/birdslikewires/openframe-firmware
